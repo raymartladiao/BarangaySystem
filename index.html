@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barangay Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#1d2a2a;--mute:#5d6b69;--line:#d9dfdb;--brand:#17695a;--brand-ink:#fff;--sun:#e9a820;--danger:#b3372f;
+--f:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a19;--card:#1b2625;--ink:#e8efed;--mute:#9fb0ad;--line:#2f3d3b;--brand:#3ab59b;--brand-ink:#08201b;--sun:#f0b73a;--danger:#ef7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a19;--card:#1b2625;--ink:#e8efed;--mute:#9fb0ad;--line:#2f3d3b;--brand:#3ab59b;--brand-ink:#08201b;--sun:#f0b73a;--danger:#ef7b72;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--f)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--brand);color:var(--brand-ink);padding:20px 14px;position:sticky;top:0;height:100vh}
+.logo{font-weight:700;font-size:18px;line-height:1.25;margin:0 8px 22px}
+.logo small{display:block;font-weight:400;opacity:.8;font-size:13px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{background:none;border:0;color:inherit;text-align:left;padding:11px 12px;border-radius:8px;cursor:pointer;opacity:.85;min-height:44px}
+nav button[aria-current="page"]{background:rgba(255,255,255,.18);opacity:1;font-weight:700;box-shadow:inset 3px 0 0 var(--sun)}
+main{padding:24px;max-width:1000px;width:100%}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:6px 10px;min-height:36px;font-size:14px}
+.btn.del{color:var(--danger)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:14px}
+.empty{color:var(--mute);padding:18px 4px}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:13px;margin-right:4px}
+.cert{background:#fff;color:#111;border:1px solid var(--line);padding:32px 28px;font-family:Georgia,"Times New Roman",serif;line-height:1.7}
+.cert .hd{text-align:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:20px;font-size:14px}
+.cert h3{text-align:center;font-size:22px;letter-spacing:.04em;margin:0 0 20px}
+.cert .sig{margin-top:50px;text-align:center;width:240px;margin-left:auto;border-top:1px solid #111;padding-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30}
+.hidden{display:none!important}
+@media (max-width:760px){
+.app{display:block}
+aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));z-index:20}
+.logo{display:none}
+nav{flex-direction:row}
+nav button{flex:1;text-align:center;padding:8px 2px;font-size:13px}
+nav button[aria-current="page"]{box-shadow:inset 0 3px 0 var(--sun)}
+main{padding:16px 14px 96px}
+h1{font-size:22px}
+}
+:root{--glass:rgba(255,255,255,.62);--glassb:rgba(255,255,255,.75);--g:linear-gradient(135deg,#0d9488,#2563eb 65%,#7c3aed)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(27,38,37,.62);--glassb:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--glass:rgba(27,38,37,.62);--glassb:rgba(255,255,255,.1)}
+html{background:var(--bg)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 40% at 20% 20%,rgba(20,184,166,.38),transparent 70%),radial-gradient(35% 35% at 80% 25%,rgba(99,102,241,.32),transparent 70%),radial-gradient(40% 40% at 60% 85%,rgba(56,189,248,.32),transparent 70%);filter:blur(30px);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.08) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}}
+.app{grid-template-columns:256px 1fr}
+aside{background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);margin:14px;top:14px;height:calc(100vh - 28px);border-radius:26px;border:1px solid var(--glassb);box-shadow:0 10px 40px rgba(20,60,80,.14)}
+.logo{font-size:19px}
+nav button{display:flex;align-items:center;gap:10px;border-radius:16px;opacity:1;color:var(--mute);transition:background .2s,color .2s}
+nav button:hover{background:var(--glassb)}
+nav button[aria-current="page"]{background:var(--g);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.35)}
+nav i{font-style:normal;font-size:18px}
+h1{font-size:30px;letter-spacing:-.02em}
+.panel,.stat{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glassb);border-radius:24px;box-shadow:0 8px 30px rgba(20,60,80,.1)}
+.stat b{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:34px}
+input,select,textarea{background:color-mix(in srgb,var(--card) 60%,transparent);border-radius:14px}
+.btn{background:var(--g);color:#fff;border-radius:999px;box-shadow:0 6px 18px rgba(37,99,235,.32);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--glass);color:var(--ink);border:1px solid var(--glassb);box-shadow:none}
+.btn.del{color:var(--danger)}
+.tag{background:color-mix(in srgb,var(--brand) 16%,transparent);border:0}
+.toast{border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cert{border-radius:14px;box-shadow:0 8px 30px rgba(20,60,80,.15)}
+.app.out{display:block}
+.authbox{max-width:420px;margin:8vh auto 0}
+.grid1{display:grid;gap:12px}
+.pw{position:relative;display:block}
+.pw input{padding-right:48px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:18px;border-radius:50%;color:var(--ink)}
+.eye:hover{background:var(--glassb)}
+.app.out main{min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;padding:24px 16px;max-width:none}
+.authbox{width:100%;margin:0;padding:30px 26px;border-radius:32px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 60px rgba(10,40,70,.35),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08)}
+body::after{content:"";position:fixed;z-index:-1;inset:-30%;background:radial-gradient(28% 28% at 25% 70%,rgba(34,197,170,.4),transparent 70%),radial-gradient(30% 30% at 75% 70%,rgba(14,165,233,.45),transparent 70%),radial-gradient(26% 26% at 50% 20%,rgba(45,212,191,.42),transparent 70%);filter:blur(24px);animation:drift2 28s ease-in-out infinite alternate}
+@keyframes drift2{to{transform:translate3d(-6%,4%,0) scale(1.15) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
+@media (max-width:760px){
+aside{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;margin:0;height:auto;padding:6px;border-radius:24px}
+nav button{flex-direction:column;gap:2px;padding:6px 2px;font-size:12px;min-height:54px;justify-content:center}
+nav button[aria-current="page"]{box-shadow:0 4px 12px rgba(37,99,235,.35)}
+main{padding-bottom:116px}
+h1{font-size:25px}
+}
+@media print{
+aside,.noprint,.toast{display:none!important}
+.app{display:block}main{padding:0;max-width:none}
+.panel{border:0;padding:0}
+.cert{border:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+<div class="logo">Barangay Management<small>Records and services</small></div>
+<nav id="nav" aria-label="Main"></nav>
+</aside>
+<main id="view"></main>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+(function(){
+/* ====== PASTE YOUR SUPABASE DETAILS HERE (Project Settings > API) ====== */
+var SUPABASE_URL="PASTE_PROJECT_URL_HERE",SUPABASE_KEY="PASTE_ANON_PUBLIC_KEY_HERE";
+/* ======================================================================= */
+var S={settings:{name:"Barangay System",place:"Iloilo City",captain:"Hon. Juan Dela Cruz"},residents:[],blotters:[],issued:0,users:[]};
+var sb=null,UID=null,synced={};
+try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+function chk(r){if(r&&r.error)toast("Couldn’t save: "+r.error.message)}
+function sync(c,arr){var seen={};arr.forEach(function(x){seen[x.id]=1;var j=JSON.stringify(x),k=c+"/"+x.id;if(synced[k]!==j){synced[k]=j;var row={id:x.id,data:x};if(c==="residents"&&x.id===UID)row.owner=UID;sb.from(c).upsert(row).then(chk)}});Object.keys(synced).forEach(function(k){if(k.indexOf(c+"/")===0&&!seen[k.slice(c.length+1)]){delete synced[k];sb.from(c).delete().eq("id",k.slice(c.length+1)).then(chk)}})}
+function save(){if(!sb||!ME)return;sync("residents",S.residents);if(ME.role==="admin"){sync("blotters",S.blotters);var j=JSON.stringify({settings:S.settings,issued:S.issued});if(synced.meta!==j){synced.meta=j;sb.from("meta").upsert({id:"main",data:{settings:S.settings,issued:S.issued}}).then(chk)}}}
+function busy(){var t=(document.activeElement||{}).tagName||"";return/INPUT|TEXTAREA|SELECT/.test(t)}
+async function pull(c){var r=await sb.from(c).select("id,data");if(r.error){toast("Load failed: "+r.error.message);return}S[c]=r.data.map(function(w){var o=Object.assign({},w.data);o.id=w.id;synced[c+"/"+o.id]=JSON.stringify(o);return o}).sort(function(a,b){return a.id<b.id?1:-1})}
+async function load(){await pull("residents");if(ME.role==="admin")await pull("blotters");var m=await sb.from("meta").select("data").eq("id","main").maybeSingle();if(m.data&&m.data.data){S.settings=m.data.data.settings||S.settings;S.issued=m.data.data.issued||0;synced.meta=JSON.stringify({settings:S.settings,issued:S.issued})}}
+async function boot(){if(!sb||SUPABASE_URL.indexOf("PASTE")>-1){$("view").innerHTML='<div class="panel"><h1>Setup needed</h1><p class="sub">Open index.html and paste your Supabase URL and anon key at the top of the script (see README).</p></div>';return}
+var g=await sb.auth.getSession();if(!g.data.session){ME=null;render();return}
+UID=g.data.session.user.id;var p=await sb.from("profiles").select("role").eq("user_id",UID).maybeSingle();var role=(p.data&&p.data.role)||"resident";
+ME={role:role,id:UID,residentId:UID,username:g.data.session.user.email};cur=role==="admin"?"dash":"me";await load();fromHash();render()}
+setInterval(function(){if(ME&&!busy())load().then(render)},20000);
+var tabs=[["dash","Dashboard"],["res","Residents"],["cert","Certificates"],["blot","Blotter"]];var ic={dash:"🏠",res:"👥",cert:"📄",blot:"📋"};
+var cur="dash",q="",certQ="",editId="",certId="",certType="Barangay Clearance",purpose="",issuedAt=null;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function age(b){if(!b)return"";var d=new Date(b),n=new Date(),a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add("hidden")},2200)}
+function go(t){cur=t;render()}
+function nav(){$("nav").innerHTML=tabs.filter(function(t){return(ME.role==="admin"?at:rt).indexOf(t[0])>-1}).map(function(t){return '<button data-t="'+t[0]+'"'+(t[0]===cur?' aria-current="page"':'')+'><i>'+ic[t[0]]+'</i><span>'+t[1]+'</span></button>'}).join("")+'<button data-t="out"><i>'+ic.out+'</i><span>Log out</span></button>';
+$("nav").querySelectorAll("button").forEach(function(b){b.onclick=function(){if(b.dataset.t==="out")logout();else go(b.dataset.t)}})}
+function dash(){
+var r=S.residents,sen=r.filter(function(x){return age(x.birth)>=60}).length,pwd=r.filter(function(x){return x.pwd}).length,hh=new Set(r.map(function(x){return(x.address||"").trim().toLowerCase()}).filter(Boolean)).size,open=S.blotters.filter(function(b){return b.status!=="Settled"}).length;
+var st=[[r.length,"Residents"],[hh,"Households"],[sen,"Senior citizens"],[pwd,"PWD"],[open,"Open blotter cases"],[S.issued,"Certificates issued"]];
+return '<h1>'+esc(S.settings.name)+'</h1><p class="sub">'+esc(S.settings.place)+'</p><div class="stats">'+st.map(function(s){return '<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>'}).join("")+'</div>'+
+'<div class="panel"><h2>Quick actions</h2><p class="row"><button class="btn" id="qa1">New certificate request</button><button class="btn ghost" id="qa2">Add resident</button><button class="btn ghost" id="qa3">Log incident</button></p></div><div class="panel"><h2>Barangay details</h2><div class="grid"><label>Barangay name<input id="sn" value="'+esc(S.settings.name)+'"></label><label>City or municipality<input id="sp" value="'+esc(S.settings.place)+'"></label><label>Punong Barangay<input id="sc" value="'+esc(S.settings.captain)+'"></label></div><p><button class="btn" id="ss">Save details</button></p></div>'+
+(r.length?'':'<div class="panel"><h2>Get started</h2><p class="sub">Add your first resident, then issue a certificate. Records are saved in your database.</p><button class="btn" id="sample">Load sample data</button> <button class="btn ghost" id="goRes">Add a resident</button></div>')+
+pwPanel()+'<div class="panel noprint"><h2>Backup</h2><p class="sub">Copy your data to keep a backup, or paste a backup to restore it.</p><textarea id="bk" placeholder="Backup text appears here"></textarea><p class="row"><button class="btn ghost" id="bexp">Show backup</button><button class="btn ghost" id="bimp">Restore from text</button></p></div>'}
+function dashBind(){
+$("ss").onclick=function(){S.settings={name:$("sn").value||"Barangay",place:$("sp").value,captain:$("sc").value};save();render();toast("Details saved")};
+if($("sample"))$("sample").onclick=function(){S.residents=[{id:uid(),name:"Maria Santos",birth:"1958-03-12",sex:"Female",status:"Widowed",address:"Purok 1, Rizal St.",pwd:false,solo:false},{id:uid(),name:"Pedro Reyes",birth:"1991-07-25",sex:"Male",status:"Married",address:"Purok 2, Mabini St.",pwd:true,solo:false},{id:uid(),name:"Ana Lopez",birth:"1996-11-02",sex:"Female",status:"Single",address:"Purok 2, Mabini St.",pwd:false,solo:true}];S.blotters=[{id:uid(),date:"2026-12-01",parties:"Reyes vs. Lopez",details:"Noise complaint after 10 PM.",status:"Open"}];save();render();toast("Sample data loaded")};
+if($("goRes"))$("goRes").onclick=function(){go("res")};
+$("qa1").onclick=function(){go("cert")};$("qa2").onclick=function(){go("res")};$("qa3").onclick=function(){go("blot")};pwBind();
+$("bexp").onclick=function(){$("bk").value=JSON.stringify(S);$("bk").select()};
+$("bimp").onclick=function(){try{var d=JSON.parse($("bk").value);if(!d.residents)throw 0;S=Object.assign(S,d);save();render();toast("Backup restored")}catch(e){toast("That text is not a valid backup")}}}
+function res(){
+var list=S.residents.filter(function(x){return(x.name+" "+x.address).toLowerCase().indexOf(q.toLowerCase())>-1});
+return '<h1>Residents</h1><p class="sub">Add and search resident records.</p>'+
+'<div class="panel"><h2>Add resident</h2><div class="grid"><label>Full name<input id="rn" autocomplete="off"></label><label>Birthdate<input id="rb" type="date"></label><label>Sex<select id="rx"><option>Female</option><option>Male</option></select></label><label>Civil status<select id="rs"><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label><label>Address<input id="ra" placeholder="Purok, street"></label></div>'+
+'<p class="row"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="rp" style="width:auto;min-height:0"> PWD</label><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="rso" style="width:auto;min-height:0"> Solo parent</label><button class="btn" id="radd">Save resident</button></p></div>'+
+'<div class="panel"><div class="row" style="justify-content:space-between"><h2>Records ('+list.length+')</h2><label style="min-width:200px;flex:1;max-width:320px">Search<input id="rq" value="'+esc(q)+'" placeholder="Name or address"></label></div>'+
+(list.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Age</th><th>Address</th><th>Tags</th><th></th></tr></thead><tbody>'+list.map(function(x){return '<tr><td>'+esc(x.name)+'<br><small style="color:var(--mute)">'+esc(x.sex)+', '+esc(x.status)+'</small></td><td>'+age(x.birth)+'</td><td>'+esc(x.address)+'</td><td>'+(age(x.birth)>=60?'<span class="tag">Senior</span>':'')+(x.pwd?'<span class="tag">PWD</span>':'')+(x.solo?'<span class="tag">Solo parent</span>':'')+'</td><td><button class="btn ghost small" data-c="'+x.id+'">Certificate</button> <button class="btn ghost small" data-e="'+x.id+'">Edit</button> <button class="btn ghost small del" data-d="'+x.id+'">Delete</button></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No residents found. Add one above.</div>')+'</div>'}
+function resBind(){fillEdit();document.querySelectorAll("[data-e]").forEach(function(b){b.onclick=function(){editId=b.dataset.e;render();window.scrollTo(0,0)}});
+$("radd").onclick=function(){var n=$("rn").value.trim();if(!n){toast("Enter the resident’s full name");$("rn").focus();return}
+var rec={name:n,birth:$("rb").value,sex:$("rx").value,status:$("rs").value,address:$("ra").value.trim(),pwd:$("rp").checked,solo:$("rso").checked};if(editId){Object.assign(S.residents.find(function(x){return x.id===editId}),rec);editId="";toast("Changes saved")}else{rec.id=uid();S.residents.unshift(rec);toast("Resident saved")}save();render()};
+$("rq").oninput=function(){q=this.value;var p=this.selectionStart;render();var e=$("rq");e.focus();e.setSelectionRange(p,p)};
+document.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){if(b.dataset.sure){var did=b.dataset.d;S.residents=S.residents.filter(function(x){return x.id!==did});S.users=S.users.filter(function(u){return u.residentId!==did});save();render();toast("Resident deleted")}else{b.dataset.sure=1;b.textContent="Tap again to delete"}}});
+document.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){certId=b.dataset.c;issuedAt=null;go("cert")}})}
+function cert(){if(ME.role!=="admin")certId=ME.residentId;
+var r=S.residents.find(function(x){return x.id===certId}),types=["Barangay Clearance","Certificate of Residency","Certificate of Indigency"];
+var opts=S.residents.map(function(x){return '<option value="'+esc(x.name)+'">'}).join("");var cn=r?r.name:certQ;
+var h='<h1>Certificates</h1><p class="sub noprint">Type a resident’s name and the certificate appears automatically.</p><div class="panel noprint"><div class="grid"><label class="'+(ME.role==="admin"?'':'hidden')+'">Resident name<input id="cr" list="rl" autocomplete="off" placeholder="Type or pick a name" value="'+esc(cn)+'"><datalist id="rl">'+opts+'</datalist></label><label>Certificate type<select id="ct">'+types.map(function(t){return '<option'+(t===certType?' selected':'')+'>'+t+'</option>'}).join("")+'</select></label><label>Purpose<input id="cp" value="'+esc(purpose)+'" placeholder="e.g. employment"></label></div><p><button class="btn" id="ci">Log as issued</button></p></div>';
+if(r){var d=new Date(issuedAt||Date.now()),ds=d.toLocaleDateString("en-PH",{year:"numeric",month:"long",day:"numeric"});
+var body=certType==="Certificate of Indigency"?'is a bonafide resident of this barangay and belongs to an indigent family.':certType==="Certificate of Residency"?'is a bonafide resident of this barangay.':'is a resident of this barangay, of good moral character, and has no derogatory record on file.';
+h+='<div class="panel"><div class="cert"><div class="hd">Republic of the Philippines<br>'+esc(S.settings.place)+'<br><b>'+esc(S.settings.name)+'</b><br>Office of the Punong Barangay</div><h3>'+certType.toUpperCase()+'</h3><p>TO WHOM IT MAY CONCERN:</p><p>This is to certify that <b>'+esc(r.name.toUpperCase())+'</b>, '+age(r.birth)+' years old, '+esc(r.status.toLowerCase())+', residing at '+esc(r.address||"this barangay")+', '+body+'</p><p>This certification is issued upon request for <b id="pv">'+esc(purpose||"whatever lawful purpose it may serve")+'</b>.</p><p>Issued on '+ds+' at '+esc(S.settings.name)+', '+esc(S.settings.place)+'.</p><div class="sig"><b>'+esc(S.settings.captain)+'</b><br>Punong Barangay</div></div><p class="sub noprint">To save as PDF, use the artifact’s Export menu and choose PDF.</p></div>'}
+else if(!S.residents.length)h+='<div class="empty">Add a resident first.</div>';
+return h}
+function certBind(){
+$("cr").oninput=function(){certQ=this.value;var v=this.value.trim().toLowerCase(),m=S.residents.find(function(x){return x.name.toLowerCase()===v}),id=m?m.id:"";if(id!==certId){certId=id;issuedAt=null;render();var e=$("cr");e.focus();e.setSelectionRange(e.value.length,e.value.length);if(m)toast("Certificate ready for "+m.name)}};
+$("ct").onchange=function(){certType=this.value;issuedAt=null;render()};
+$("cp").oninput=function(){purpose=this.value;var e=$("pv");if(e)e.textContent=purpose||"whatever lawful purpose it may serve"};
+$("ci").onclick=function(){if(!certId){toast("Select a resident first");return}issuedAt=Date.now();S.issued++;save();render();toast("Logged as issued")}}
+function blot(){
+return '<h1>Blotter</h1><p class="sub">Log incidents and track each case.</p><div class="panel"><h2>New entry</h2><div class="grid"><label>Date<input id="bd" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label><label>Parties involved<input id="bp" placeholder="Complainant vs. respondent"></label></div><label style="margin-top:12px">What happened<textarea id="bt"></textarea></label><p><button class="btn" id="badd">Save entry</button></p></div>'+
+'<div class="panel"><h2>Cases ('+S.blotters.length+')</h2>'+(S.blotters.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Parties</th><th>Details</th><th>Status</th><th></th></tr></thead><tbody>'+S.blotters.map(function(b){return '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.parties)+'</td><td>'+esc(b.details)+'</td><td><select data-s="'+b.id+'" aria-label="Case status">'+["Open","For mediation","Settled"].map(function(s){return '<option'+(s===b.status?' selected':'')+'>'+s+'</option>'}).join("")+'</select></td><td><button class="btn ghost small del" data-bd="'+b.id+'">Delete</button></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">No cases logged yet.</div>')+'</div>'}
+function blotBind(){
+$("badd").onclick=function(){var p=$("bp").value.trim();if(!p){toast("Enter the parties involved");return}S.blotters.unshift({id:uid(),date:$("bd").value,parties:p,details:$("bt").value.trim(),status:"Open"});save();render();toast("Entry saved")};
+document.querySelectorAll("[data-s]").forEach(function(s){s.onchange=function(){S.blotters.find(function(b){return b.id===s.dataset.s}).status=s.value;save();render()}});
+document.querySelectorAll("[data-bd]").forEach(function(b){b.onclick=function(){if(b.dataset.sure){S.blotters=S.blotters.filter(function(x){return x.id!==b.dataset.bd});save();render()}else{b.dataset.sure=1;b.textContent="Tap again to delete"}}})}
+var V={me:[meV,meBind],dash:[dash,dashBind],res:[res,resBind],cert:[cert,certBind],blot:[blot,blotBind]};
+var at=["dash","res","cert","blot"],rt=["me","cert"],ME=null,mode="in";ic.me="🙋";ic.out="🚪";
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-eye]");if(!b)return;var i=$(b.dataset.eye);if(!i)return;var s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"🙈":"👁";b.setAttribute("aria-label",s?"Hide password":"Show password")});
+function logout(){if(sb)sb.auth.signOut();ME=null;UID=null;synced={};S.residents=[];S.blotters=[];certId="";certQ="";mode="in";render()}
+function fillEdit(){if(!editId)return;var e=S.residents.find(function(x){return x.id===editId});if(!e){editId="";return}$("rn").value=e.name;$("rb").value=e.birth||"";$("rx").value=e.sex;$("rs").value=e.status;$("ra").value=e.address||"";$("rp").checked=!!e.pwd;$("rso").checked=!!e.solo;$("radd").textContent="Save changes"}
+function pwPanel(){return '<div class="panel"><h2>Change password</h2><div class="grid"><label>New password<span class="pw"><input id="np" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="np" aria-label="Show password">👁</button></span></label></div><p><button class="btn ghost" id="npb">Update password</button></p></div>'}
+function pwBind(){$("npb").onclick=async function(){var p=$("np").value;if(p.length<6){toast("Use at least 6 characters");return}var r=await sb.auth.updateUser({password:p});$("np").value="";toast(r.error?r.error.message:"Password updated")}}
+function meV(){var r=S.residents.find(function(x){return x.id===ME.residentId});
+if(!r)return '<h1>Welcome</h1><p class="sub">Register your details once to get your certificates.</p><div class="panel"><div class="grid"><label>Full name<input id="mn" autocomplete="name"></label><label>Birthdate<input id="mb" type="date"></label><label>Sex<select id="mx"><option>Female</option><option>Male</option></select></label><label>Civil status<select id="ms"><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label><label>Address<input id="ma" placeholder="Purok, street"></label></div><p><button class="btn" id="mreg">Register</button></p></div>'+pwPanel();
+return '<h1>Hello, '+esc(r.name.split(" ")[0])+'</h1><p class="sub">Your barangay account</p><div class="panel"><h2>Your details</h2><p>'+esc(r.name)+'<br>'+age(r.birth)+' years old, '+esc(r.status)+'<br>'+esc(r.address||"No address on file")+'</p><p><button class="btn" id="mc">Get my certificate</button></p></div>'+pwPanel()}
+function meBind(){if($("mreg"))$("mreg").onclick=function(){var n=$("mn").value.trim();if(!n){toast("Enter your full name");return}S.residents.unshift({id:ME.residentId,name:n,birth:$("mb").value,sex:$("mx").value,status:$("ms").value,address:$("ma").value.trim(),pwd:false,solo:false});save();render();toast("Registered")};if($("mc"))$("mc").onclick=function(){go("cert")};pwBind()}
+function loginView(){var reg=mode==="reg";document.querySelector(".app").className="app out";document.querySelector("aside").classList.add("hidden");
+$("view").innerHTML='<div class="panel authbox"><h1>'+esc(S.settings.name)+'</h1><p class="sub">'+(reg?"Create your account. The very first account becomes the admin.":"Log in to continue")+'</p><div class="grid1"><label>Email<input id="au" type="email" autocomplete="email" autocapitalize="none"></label><label>Password<span class="pw"><input id="ap" type="password" autocomplete="'+(reg?"new-password":"current-password")+'"><button type="button" class="eye" data-eye="ap" aria-label="Show password">👁</button></span></label></div><p><button class="btn" id="ago" style="width:100%">'+(reg?"Create account":"Log in")+'</button></p><p class="sub"><button class="btn ghost small" id="asw">'+(reg?"I already have an account":"Create an account")+'</button></p></div>';
+$("asw").onclick=function(){mode=reg?"in":"reg";loginView()};
+$("ap").onkeydown=function(e){if(e.key==="Enter")$("ago").click()};
+$("ago").onclick=async function(){var e=$("au").value.trim(),p=$("ap").value;if(!e||!p){toast("Enter your email and password");return}if(reg&&p.length<6){toast("Use at least 6 characters");return}
+var r=reg?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+if(r.error){toast(r.error.message);return}
+if(!r.data.session){toast("Check your email to confirm, then log in");mode="in";loginView();return}
+await boot()}}
+function render(){if(!ME){loginView();return}document.querySelector(".app").className="app";document.querySelector("aside").classList.remove("hidden");var al=ME.role==="admin"?at:rt;if(al.indexOf(cur)<0)cur=al[0];nav();$("view").innerHTML=V[cur][0]();V[cur][1]()}
+function fromHash(){var h=location.hash.slice(1);if(V[h])cur=h}
+window.addEventListener("hashchange",function(){fromHash();render()});
+fromHash();boot();
+})();
+</script>
+</body>
+</html>
