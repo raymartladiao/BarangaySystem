@@ -88,7 +88,7 @@ var V={me:[meV,meBind],dash:[dash,dashBind],res:[res,resBind],cert:[cert,certBin
 var at=["dash","res","cert","blot","me"],rt=["me","cert"],ME=null,mode="in",ready=false,setupDone=true,registering=false,dbErr="",unsubs=[];
 ic.me="🙋";ic.out="🚪";
 /* ===== Supabase settings: paste your own Project URL and anon (publishable) key ===== */
-var SUPA_URL="https://rlzkedehucnhsufcmsfj.supabase.co",SUPA_KEY="YOUR-ANON-PUBLIC-KEY";
+var SUPA_URL="https://rlzkedehucnhsufcmsfj.supabase.co",SUPA_KEY="sb_publishable_RCBZ7YkGQBZPEYWKQrhMWQ_Tm84ju2O";
 var SB=supabase.createClient(SUPA_URL,SUPA_KEY),cache={residents:{},blotters:{},settings:"",issued:0},chan=null;
 var COLS={residents:["id","name","birth","sex","status","address","pwd","solo"],blotters:["id","date","parties","details","status"]};
 function norm(c,x){var o={};COLS[c].forEach(function(k){var v=x[k];o[k]=(v===null||v===undefined)?(k==="pwd"||k==="solo"?false:""):v});return o}
